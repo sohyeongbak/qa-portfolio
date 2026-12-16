@@ -1,0 +1,18 @@
+{
+  "generatedAt": "2027-01-18T01:00:00.000Z",
+  "commit": "demo-2027-s03",
+  "runUrl": "https://example.com/qa-portfolio/runs/demo",
+  "stable": {
+    "passed": 24,
+    "failed": 0,
+    "total": 24,
+    "reportUrl": "https://example.com/qa-portfolio/reports/stable"
+  },
+  "rc": {
+    "expected": ["LUMI-209", "LUMI-212", "LUMI-214", "LUMI-217", "LUMI-221", "LUMI-222", "LUMI-198"],
+    "caught": ["LUMI-198", "LUMI-209", "LUMI-212", "LUMI-214", "LUMI-217", "LUMI-221", "LUMI-222"],
+    "missed": [],
+    "unexpectedFailures": [],
+    "reportUrl": "https://example.com/qa-portfolio/reports/rc"
+  }
+}
