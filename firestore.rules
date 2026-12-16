@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /sprints/{id} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /requirements/{id} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /checks/{id} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /testCases/{id} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /defects/{id} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /specs/{id} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /riskAreas/{id} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
