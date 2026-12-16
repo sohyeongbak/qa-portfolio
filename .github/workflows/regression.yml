@@ -1,0 +1,126 @@
+name: 회귀 실행 · Pages 배포
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 0 * * 1'
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      pages-uploaded: ${{ steps.pages.outcome == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: 앱 빌드
+        id: build
+        run: npm run build
+      - name: stable 회귀 실행
+        id: stable
+        continue-on-error: true
+        run: npm run e2e:stable
+      - name: rc 회귀 실행
+        id: rc
+        continue-on-error: true
+        run: npm run e2e:rc
+      - name: rc 결함 탐지 검사
+        id: rc-check
+        continue-on-error: true
+        run: npm run e2e:rc:check
+      - name: hub 회귀 실행
+        id: hub
+        continue-on-error: true
+        run: npm run e2e:hub
+      - name: 실제 Firebase용 hub 빌드 복원
+        id: hub-build
+        if: ${{ always() && steps.build.outcome == 'success' }}
+        run: npm run build --workspace=qa-hub
+      - name: 사이트 조립
+        id: site-build
+        if: ${{ always() && steps.hub-build.outcome == 'success' }}
+        run: npm run site:build
+      - name: 배포 파일 비밀값 검사
+        id: site-scan
+        if: ${{ always() && steps.site-build.outcome == 'success' }}
+        run: npm run site:scan
+      - name: 사이트 검증
+        if: ${{ always() && steps.site-scan.outcome == 'success' }}
+        run: npm run e2e:site
+      - name: Pages 아티팩트 업로드
+        id: pages
+        if: ${{ always() && steps.site-scan.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: 최근 실행 결과 업로드
+        if: ${{ always() && steps.site-scan.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: latest-run
+          path: _site/hub/runs/latest.json
+          if-no-files-found: error
+      - name: 회귀 실행 최종 판정
+        if: always()
+        env:
+          STABLE_OUTCOME: ${{ steps.stable.outcome }}
+          RC_CHECK_OUTCOME: ${{ steps.rc-check.outcome }}
+          HUB_OUTCOME: ${{ steps.hub.outcome }}
+        run: |
+          if [ "$STABLE_OUTCOME" != success ] || [ "$RC_CHECK_OUTCOME" != success ] || [ "$HUB_OUTCOME" != success ]; then
+            echo '회귀 실행 결과를 확인해 주세요.'
+            exit 1
+          fi
+
+  deploy:
+    needs: test
+    if: ${{ always() && needs.test.result != 'cancelled' && needs.test.outputs.pages-uploaded == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Pages 배포
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  notify:
+    needs: [test, deploy]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: 최근 실행 결과 다운로드
+        uses: actions/download-artifact@v4
+        with:
+          name: latest-run
+      - name: Slack 실행 결과 알림
+        run: node scripts/notify-slack.mjs latest.json
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
