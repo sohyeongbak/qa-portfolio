@@ -1,0 +1,42 @@
+{
+  "name": "qa-portfolio",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "vue-tsc --noEmit -p apps/lumi/tsconfig.app.json && vue-tsc --noEmit -p apps/qa-hub/tsconfig.app.json && vue-tsc --noEmit -p apps/qa-hub/tsconfig.node.json && vue-tsc --noEmit -p tsconfig.tests.json",
+    "test": "vitest run --project node --project vue",
+    "test:rules": "firebase emulators:exec --project demo-qa-portfolio --only firestore,auth \"vitest run --project rules\"",
+    "build": "npm run build --workspace=lumi && npm run build:rc --workspace=lumi && npm run build --workspace=qa-hub",
+    "e2e": "npm run build && npm run e2e:stable",
+    "e2e:stable": "PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/stable PLAYWRIGHT_JSON_OUTPUT_FILE=test-results/stable.json playwright test --project=stable",
+    "e2e:rc": "PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/rc PLAYWRIGHT_JSON_OUTPUT_FILE=test-results/rc.json playwright test --project=rc",
+    "e2e:rc:check": "node scripts/check-rc-results.mjs test-results/rc.json",
+    "e2e:hub": "firebase emulators:exec --project demo-qa-portfolio --only firestore,auth \"node scripts/seed-firestore.mjs --emulator && VITE_USE_EMULATOR=1 npm run build --workspace=qa-hub && QA_HUB_E2E=1 PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/hub PLAYWRIGHT_JSON_OUTPUT_FILE=test-results/hub.json playwright test --project=hub\"",
+    "site:build": "node scripts/build-site.mjs",
+    "site:scan": "node scripts/scan-site.mjs _site",
+    "e2e:site": "PLAYWRIGHT_HTML_OUTPUT_DIR=playwright-report/site PLAYWRIGHT_JSON_OUTPUT_FILE=test-results/site.json playwright test --project=site"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "^1.66.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vue/test-utils": "^2.6.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-playwright": "^2.12.3",
+    "eslint-plugin-vue": "^10.13.0",
+    "firebase-tools": "^15.40.0",
+    "globals": "^17.15.0",
+    "jsdom": "^31.3.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2",
+    "vue-eslint-parser": "^10.5.1",
+    "vue-tsc": "^3.4.2",
+    "yaml": "^2.9.1"
+  }
+}

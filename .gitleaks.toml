@@ -1,0 +1,9 @@
+# 기본 규칙에 예외 하나만 둔다.
+# Firebase 웹 API 키는 브라우저에 그대로 내려가는 공개값이다(리퍼러 제한, 가입 차단, Firestore 읽기 전용 규칙).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "공개 Firebase 웹 API 키"
+regexTarget = "line"
+regexes = ['''AIzaSyART22i4Vt_-nFKCfYLM_kZiCAw1UovpS4''']
